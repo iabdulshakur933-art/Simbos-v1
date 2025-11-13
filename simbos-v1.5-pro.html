@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Simbos v1.5 Pro — AI Training Simulator</title>
+<style>
+:root{
+  --bg:#05030a; --panel:#0b0f16; --pro1:#6a00ff; --pro2:#00d1c1; --muted:#9aa0a6;
+}
+*{box-sizing:border-box}
+body{font-family:Inter,Arial,Helvetica,sans-serif;background:linear-gradient(180deg,#030306,var(--bg));color:#e9f7f4;margin:0}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:linear-gradient(90deg,#0b0830,#2b0066);border-bottom:1px solid rgba(255,255,255,0.03)}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{font-weight:800;color:var(--pro2);font-size:1.2rem;text-shadow:0 6px 24px rgba(0,209,193,0.06)}
+.tag{color:rgba(255,255,255,0.8);font-size:.9rem}
+.header-controls{display:flex;gap:10px;align-items:center}
+.badge{background:linear-gradient(90deg,var(--pro2),#66e6d6);color:#001417;padding:6px 10px;border-radius:999px;font-weight:700;font-size:.85rem;box-shadow:0 8px 30px rgba(102,230,214,0.06)}
+.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--pro2);padding:8px 10px;border-radius:8px;cursor:pointer}
+main{display:flex;gap:16px;padding:16px;flex-wrap:wrap}
+.panel{flex:1;min-width:260px;background:linear-gradient(180deg,#07121a,#0b1220);border-radius:12px;padding:12px;border:1px solid rgba(106,0,255,0.04);box-shadow:0 8px 40px rgba(6,8,12,0.6)}
+.panel h2{margin-top:0;color:#cfeff0;text-align:center;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.02)}
+.block{background:linear-gradient(90deg,var(--pro2),#00b3a6);margin:8px;padding:10px;border-radius:10px;cursor:grab;color:#001417;font-weight:800;box-shadow:0 10px 30px rgba(0,209,193,0.05)}
+.thumb{width:100%;height:72px;border-radius:8px;object-fit:cover;margin-bottom:8px;display:block}
+.left{flex:1}
+.right{flex:2}
+#trainArea{border:2px dashed rgba(106,0,255,0.14);height:320px;display:flex;align-items:center;justify-content:center;flex-direction:column;transition:.25s;text-align:center;border-radius:12px;padding:12px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(0,0,0,0.06))}
+#trainArea.dragover{background:rgba(106,0,255,0.02)}
+.progressWrap{width:86%;margin-top:12px;height:18px;background:rgba(255,255,255,0.02);border-radius:999px;overflow:hidden;display:none;margin-left:auto;margin-right:auto}
+#progress{width:0;height:100%;background:linear-gradient(90deg,var(--pro1),var(--pro2));transition:width .25s;box-shadow:0 6px 18px rgba(106,0,255,0.06)}
+#chart{width:100%;height:160px;border-radius:10px;margin-top:12px;background:linear-gradient(180deg,#021216,#031417);border:1px solid rgba(255,255,255,0.02)}
+#wave{width:100%;height:70px;border-radius:10px;margin-top:10px;background:linear-gradient(180deg,#010203,#081014);overflow:hidden;border:1px solid rgba(255,255,255,0.02)}
+.controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.btn{background:linear-gradient(90deg,var(--pro1),var(--pro2));border:none;color:#001417;padding:8px 12px;border-radius:10px;cursor:pointer;font-weight:800}
+.small{font-size:.85rem;color:var(--muted)}
+.footer{padding:12px;text-align:center;color:rgba(255,255,255,0.6);border-top:1px solid rgba(255,255,255,0.02)}
+.missionsOverlay, .apiOverlay, .aboutOverlay{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);min-width:360px;max-width:92%;background:linear-gradient(180deg,#081426,#0b1630);padding:16px;border-radius:12px;box-shadow:0 30px 80px rgba(2,6,12,0.8);z-index:9999;border:1px solid rgba(106,0,255,0.06);display:none}
+.missionCard{background:linear-gradient(90deg,rgba(255,255,255,0.02),rgba(0,0,0,0.05));padding:10px;border-radius:8px;margin:8px;min-width:200px}
+.input{width:100%;padding:8px;border-radius:8px;border:none;background:rgba(255,255,255,0.02);color:#e7fff9;margin-top:6px}
+.switch{display:inline-block;width:44px;height:24px;border-radius:999px;background:rgba(255,255,255,0.03);position:relative;vertical-align:middle;cursor:pointer}
+.switch.on{background:linear-gradient(90deg,var(--pro1),var(--pro2))}
+.switch .knob{position:absolute;left:4px;top:3px;width:18px;height:18px;border-radius:50%;background:#001417;transition:left .18s}
+.switch.on .knob{left:22px}
+.saveLoadRow{display:flex;gap:8px;align-items:center;justify-content:flex-end}
+.tooltip{font-size:.78rem;color:#a9dcd0;margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo">🧠 Simbos Pro</div><div class="tag">v1.5 Pro — Neon Missions & Multi-API</div></div>
+  <div class="header-controls">
+    <div id="modeBadge" class="badge">Offline</div>
+    <button id="missionsBtn" class="ghost">🎮 Missions</button>
+    <button id="apiBtn" class="ghost">🔑 API Keys</button>
+    <div class="saveLoadRow">
+      <button id="saveProject" class="ghost">💾 Save Project</button>
+      <button id="loadProject" class="ghost">📂 Load Project</button>
+    </div>
+    <button id="aboutBtn" class="ghost">ⓘ About</button>
+  </div>
+</header>
+
+<main>
+  <div class="panel left">
+    <h2>Datasets</h2>
+    <div id="datasetList">
+      <div class="block" draggable="true" data-type="dataset" data-kind="image" data-name="Cats vs Dogs"><img class="thumb" src="https://placekitten.com/320/180" alt="">📦 Cats vs Dogs</div>
+      <div class="block" draggable="true" data-type="dataset" data-kind="image" data-name="Digits MNIST"><img class="thumb" src="https://upload.wikimedia.org/wikipedia/commons/2/27/MnistExamples.png" alt="">📦 Digits MNIST</div>
+      <div class="block" draggable="true" data-type="dataset" data-kind="audio" data-name="Speech Samples"><img class="thumb" src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&q=60" alt="">🎧 Speech Samples</div>
+    </div>
+
+    <div style="margin-top:10px" class="small">Record audio (creates draggable dataset)</div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button id="startRec" class="btn" style="background:#ff6b6b">● Record</button>
+      <button id="stopRec" class="btn" disabled>■ Stop</button>
+      <button id="saveRec" class="btn" disabled>💾 Save</button>
+    </div>
+    <div id="recStatus" class="small" style="margin-top:8px"></div>
+  </div>
+
+  <div class="panel right">
+    <h2>Models & Training</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <div class="block" draggable="true" data-type="model" data-kind="vision" data-name="CNN">🤖 CNN (vision)</div>
+      <div class="block" draggable="true" data-type="model" data-kind="nlp" data-name="Transformer">⚡ Transformer (NLP)</div>
+      <div class="block" draggable="true" data-type="model" data-kind="voice" data-name="Vocal Transformer">🎤 Vocal Transformer</div>
+      <div class="block" draggable="true" data-type="model" data-kind="voice" data-name="SpeechNet">🔊 SpeechNet</div>
+    </div>
+
+    <div id="trainArea">Drop Dataset + Model + Settings to Train AI</div>
+    <div class="progressWrap"><div id="progress"></div></div>
+    <canvas id="chart"></canvas>
+    <div id="wave"></div>
+
+    <div class="controls">
+      <button id="saveChart" class="btn">💾 Save Chart</button>
+      <button id="report" class="btn">📄 Generate Report</button>
+      <button id="play" class="btn">🔈 Play Synth Text</button>
+    </div>
+
+    <div id="log" class="small" style="margin-top:10px;max-height:180px;overflow:auto"></div>
+  </div>
+</main>
+
+<!-- Missions overlay -->
+<div id="missionsOverlay" class="missionsOverlay" role="dialog" aria-hidden="true">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <h3 style="margin:0;color:#dff6ee">🎮 Missions</h3>
+    <div style="display:flex;gap:10px;align-items:center">
+      <div class="small">Online Mode</div>
+      <div id="onlineSwitch" class="switch"><div class="knob"></div></div>
+      <button id="closeM" class="ghost">✖</button>
+    </div>
+  </div>
+  <p class="tooltip">Choose a mission to auto-configure dataset, model and example API usage.<br>Enable Online Mode + API keys for live outputs.</p>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px">
+    <div class="missionCard"><h4>Cat Classifier</h4><p class="small">Vision mission: cat vs dog.</p><button class="mStart btn" data-m="cat">Start Mission</button></div>
+    <div class="missionCard"><h4>Voice Assistant</h4><p class="small">Audio + NLP mission.</p><button class="mStart btn" data-m="voice">Start Mission</button></div>
+    <div class="missionCard"><h4>Poem Generator</h4><p class="small">NLP generation demo.</p><button class="mStart btn" data-m="poem">Start Mission</button></div>
+  </div>
+</div>
+
+<!-- API overlay -->
+<div id="apiOverlay" class="apiOverlay" role="dialog" aria-hidden="true">
+  <h3 style="margin-top:0;color:#dff6ee">🔑 API Keys</h3>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <input id="openai" class="input" placeholder="OpenAI key (sk-...)" type="password">
+    <input id="gemini" class="input" placeholder="Gemini key (if available)" type="password">
+    <input id="hf" class="input" placeholder="HuggingFace key (hf_...)" type="password">
+  </div>
+  <div style="text-align:right;margin-top:12px">
+    <button id="saveKeys" class="btn">Save Keys</button>
+    <button id="closeApiBtn" class="ghost">Close</button>
+  </div>
+  <div id="apiMsg" class="small" style="margin-top:8px"></div>
+</div>
+
+<!-- About overlay -->
+<div id="aboutOverlay" class="aboutOverlay" role="dialog" aria-hidden="true">
+  <h3 style="margin-top:0;color:#dff6ee">About Simbos</h3>
+  <p class="small">Simbos v1.5 Pro — a single-file AI training simulator for demos and education.</p>
+  <p class="small">Created by <strong>Inofomoh Abdulshakur</strong> — Simbos Labs (© 2025)</p>
+  <div style="text-align:right;margin-top:12px"><button id="closeAbout" class="ghost">Close</button></div>
+</div>
+
+<script>
+// Core state
+let dropped = {dataset:null, datasetKind:null, datasetAudioUrl:null, model:null, modelKind:null, settings:null};
+let history = {loss:[], acc:[]}, finalAcc = null;
+const chart = document.getElementById('chart'), ctx = chart.getContext('2d');
+chart.width = chart.clientWidth; chart.height = 160;
+
+// Utility logging
+function log(m){ const l = document.getElementById('log'); l.innerHTML += `<div>[${new Date().toLocaleTimeString()}] ${m}</div>`; l.scrollTop = l.scrollHeight; }
+
+// Attach drag handlers for blocks
+document.querySelectorAll('.block').forEach(b=> b.addEventListener('dragstart', e=>{
+  e.dataTransfer.setData('type', b.dataset.type||''); e.dataTransfer.setData('name', b.dataset.name||b.textContent); e.dataTransfer.setData('kind', b.dataset.kind||'');
+}));
+
+const trainArea = document.getElementById('trainArea');
+trainArea.addEventListener('dragover', e=>{ e.preventDefault(); trainArea.classList.add('dragover'); });
+trainArea.addEventListener('dragleave', e=>{ trainArea.classList.remove('dragover'); });
+trainArea.addEventListener('drop', e=>{
+  e.preventDefault(); trainArea.classList.remove('dragover');
+  const type = e.dataTransfer.getData('type'), name = e.dataTransfer.getData('name'), kind = e.dataTransfer.getData('kind'), audio = e.dataTransfer.getData('audioUrl')||null;
+  if(type==='dataset'){ dropped.dataset = name; dropped.datasetKind = kind; dropped.datasetAudioUrl = audio; log('✅ Added dataset: '+name); }
+  if(type==='model'){ dropped.model = name; dropped.modelKind = kind; log('✅ Added model: '+name); }
+  if(type==='settings'){ dropped.settings = `LR=0.01, Epochs=20`; log('✅ Added settings'); }
+  if(dropped.dataset && dropped.model && dropped.settings) simulateTraining();
+});
+
+// Recording (MediaRecorder)
+let recorder, chunks=[], recUrl=null, userCount=0;
+const startBtn = document.getElementById('startRec'), stopBtn = document.getElementById('stopRec'), saveBtn = document.getElementById('saveRec'), recStatus = document.getElementById('recStatus');
+startBtn.addEventListener('click', async ()=>{
+  if(!navigator.mediaDevices) return recStatus.textContent='Mic not supported';
+  try{
+    const s = await navigator.mediaDevices.getUserMedia({audio:true});
+    recorder = new MediaRecorder(s); chunks = [];
+    recorder.ondataavailable = e=> chunks.push(e.data);
+    recorder.onstop = ()=>{ const blob = new Blob(chunks, {type:'audio/webm'}); if(recUrl) URL.revokeObjectURL(recUrl); recUrl = URL.createObjectURL(blob); recStatus.innerHTML = `Recorded. Preview: <audio controls src="${recUrl}"></audio>`; saveBtn.disabled=false; s.getTracks().forEach(t=>t.stop()); };
+    recorder.start(); startBtn.disabled=true; stopBtn.disabled=false; saveBtn.disabled=true; recStatus.textContent='Recording...';
+  }catch(err){ recStatus.textContent='Mic error: '+err.message; }
+});
+stopBtn.addEventListener('click', ()=>{ if(recorder && recorder.state==='recording') recorder.stop(); startBtn.disabled=false; stopBtn.disabled=true; });
+saveBtn.addEventListener('click', ()=>{ if(!recUrl) return; userCount++; const name = `User Recording ${userCount}`; const el = document.createElement('div'); el.className='block'; el.setAttribute('draggable','true'); el.dataset.type='dataset'; el.dataset.kind='audio'; el.dataset.name=name; el.dataset.audioUrl=recUrl; el.innerHTML = `🎤 ${name}<div style="margin-top:6px"><audio controls src="${recUrl}"></audio></div>`; document.getElementById('datasetList').prepend(el); el.addEventListener('dragstart', e=>{ e.dataTransfer.setData('type','dataset'); e.dataTransfer.setData('name', name); e.dataTransfer.setData('kind','audio'); e.dataTransfer.setData('audioUrl', recUrl); }); recStatus.textContent='Saved '+name; saveBtn.disabled=true; });
+
+// Training simulation
+function simulateTraining(mission=null){
+  log(`🚀 Training ${dropped.model} on ${dropped.dataset}...`);
+  document.querySelector('.progressWrap').style.display='block'; document.getElementById('progress').style.width='0%';
+  history = {loss:[], acc:[]}; let progress=0; const steps = Math.min(80, Math.max(12, 20)); const id = setInterval(()=>{
+    progress++; const pct = Math.round(progress/steps*100); document.getElementById('progress').style.width = pct+'%';
+    const prog = progress/steps; const l = Math.max(0.02, (1-prog) + Math.random()*0.08); const a = Math.min(0.995, prog*(0.75+Math.random()*0.28));
+    history.loss.push(l); history.acc.push(a); drawChart(); drawWave(a);
+    if(progress>=steps){ clearInterval(id); finalAcc = (78 + Math.random()*22).toFixed(2); log(`🎉 Training Complete — ${finalAcc}%`); document.getElementById('progress').style.width='100%'; if(mission) missionComplete(mission); if(dropped.datasetKind==='audio' && dropped.modelKind==='voice') playSynth(`Training complete. Accuracy ${finalAcc} percent.`); }
+  },160);
+}
+
+// Chart draw
+function drawChart(){ ctx.clearRect(0,0,chart.width,chart.height); const n = history.acc.length, max=80, start = Math.max(0, n-max), xStep = chart.width/max; ctx.lineWidth=2; ctx.strokeStyle='#6a00ff'; ctx.beginPath(); for(let i=start;i<n;i++){ const x=(i-start)*xStep; const y=chart.height*(1-history.acc[i]); i===start?ctx.moveTo(x,y):ctx.lineTo(x,y);} ctx.stroke(); ctx.strokeStyle='#ff6b6b'; ctx.beginPath(); for(let i=start;i<n;i++){ const x=(i-start)*xStep; const y=chart.height*Math.min(0.95, history.loss[i])*0.9; i===start?ctx.moveTo(x,y):ctx.lineTo(x,y);} ctx.stroke(); }
+
+// Waveform (simple)
+function drawWave(energy=0.5){ const w = document.getElementById('wave').clientWidth, h = document.getElementById('wave').clientHeight; const c = document.getElementById('wave')._canvas || (function(){ const cc = document.createElement('canvas'); cc.width = w; cc.height = h; document.getElementById('wave').appendChild(cc); document.getElementById('wave')._canvas = cc; return cc; })(); if(c.width!==w){ c.width=w; c.height=h; } const g = c.getContext('2d'); g.clearRect(0,0,w,h); g.fillStyle='#020304'; g.fillRect(0,0,w,h); g.strokeStyle='#00d1c1'; g.beginPath(); const peaks=30; for(let i=0;i<peaks;i++){ const x=(i/(peaks-1))*w; const n=Math.sin((Date.now()/200)+i)*0.5+0.5; const amp=(n*0.6+energy*0.6)*(h*0.36); const y=h/2-amp; if(i===0) g.moveTo(x,y); else g.lineTo(x,y);} g.stroke(); g.beginPath(); g.strokeStyle='#ff6b6b'; for(let i=0;i<peaks;i++){ const x=(i/(peaks-1))*w; const n=Math.cos((Date.now()/210)+i)*0.5+0.5; const amp=(n*0.4+(1-energy)*0.4)*(h*0.31); const y=h/2+amp; if(i===0) g.moveTo(x,y); else g.lineTo(x,y);} g.stroke(); }
+
+// Synth play
+function playSynth(text){ if('speechSynthesis' in window){ const u = new SpeechSynthesisUtterance(text); speechSynthesis.speak(u); drawWave(0.8); log('🗣️ Played speechSynthesis'); } else { log('⚠️ speechSynthesis not supported'); } }
+
+// Missions UI
+document.getElementById('missionsBtn').addEventListener('click', ()=>{ document.getElementById('missionsOverlay').style.display='block'; document.getElementById('missionsOverlay').setAttribute('aria-hidden','false'); });
+document.getElementById('closeM').addEventListener('click', ()=>{ document.getElementById('missionsOverlay').style.display='none'; });
+document.querySelectorAll('.mStart').forEach(b=> b.addEventListener('click', e=>{ const m = e.target.dataset.m; if(m==='cat'){ dropped.dataset='Cats vs Dogs'; dropped.datasetKind='image'; dropped.model='CNN'; dropped.modelKind='vision'; dropped.settings='LR=0.01,Epochs=20'; log('🎯 Mission loaded: Cat Classifier'); document.getElementById('missionsOverlay').style.display='none'; simulateTraining('cat'); } if(m==='voice'){ dropped.dataset='Speech Samples'; dropped.datasetKind='audio'; dropped.model='Vocal Transformer'; dropped.modelKind='voice'; dropped.settings='LR=0.005,Epochs=15'; log('🎯 Mission loaded: Voice Assistant'); document.getElementById('missionsOverlay').style.display='none'; simulateTraining('voice'); } if(m==='poem'){ dropped.dataset='Digits MNIST'; dropped.datasetKind='image'; dropped.model='Transformer'; dropped.modelKind='nlp'; dropped.settings='LR=0.02,Epochs=12'; log('🎯 Mission loaded: Poem Generator'); document.getElementById('missionsOverlay').style.display='none'; simulateTraining('poem'); } }));
+
+function missionComplete(name){ log(`🏆 Mission "${name}" complete — reward unlocked!`); // attempt live fetch if online
+  if(window.__simbos_online){ fetchLiveSummary(name); }
+  document.querySelector('.logo').style.transform='scale(1.04)'; setTimeout(()=>document.querySelector('.logo').style.transform='scale(1)',400);
+}
+
+// API overlay
+document.getElementById('apiBtn').addEventListener('click', ()=>{ document.getElementById('apiOverlay').style.display='block'; });
+document.getElementById('closeApiBtn').addEventListener('click', ()=>{ document.getElementById('apiOverlay').style.display='none'; });
+document.getElementById('saveKeys').addEventListener('click', ()=>{ localStorage.setItem('simbos_openai', document.getElementById('openai').value||''); localStorage.setItem('simbos_gemini', document.getElementById('gemini').value||''); localStorage.setItem('simbos_hf', document.getElementById('hf').value||''); document.getElementById('apiMsg').textContent='Saved keys locally'; setTimeout(()=>document.getElementById('apiMsg').textContent='',2200); });
+
+// Online toggle
+const onlineSwitch = document.getElementById('onlineSwitch'); let online=false;
+onlineSwitch.addEventListener('click', ()=>{ online = !online; onlineSwitch.classList.toggle('on', online); onlineSwitch.setAttribute('aria-pressed', online); window.__simbos_online = online; document.getElementById('modeBadge').textContent = online? 'Online' : 'Offline'; });
+
+// Simple live fetch (tries OpenAI->HF->Gemini)
+async function fetchLiveSummary(mission){
+  try{
+    log('🌐 Requesting live summary...');
+    const prompt = mission==='poem'? 'Write a short 6-line poem about AI training.' : mission==='voice'? 'Write a 1-sentence response a voice assistant would say.' : 'Explain briefly how a cat vs dog classifier works.';
+    const openai = localStorage.getItem('simbos_openai') || '';
+    if(openai && window.fetch){
+      const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json','Authorization':'Bearer '+openai }, body: JSON.stringify({ model:'gpt-4o-mini', messages:[{role:'user', content:prompt}] }) });
+      if(r.ok){ const j = await r.json(); const t = j.choices?.[0]?.message?.content || JSON.stringify(j).slice(0,300); log('🌟 Live AI: '+t); return; }
+    }
+    const hf = localStorage.getItem('simbos_hf') || '';
+    if(hf){
+      const r = await fetch('https://api-inference.huggingface.co/models/gpt2', { method:'POST', headers:{ 'Authorization':'Bearer '+hf, 'Content-Type':'application/json' }, body: JSON.stringify({ inputs: prompt }) });
+      if(r.ok){ const j = await r.json(); const t = j[0]?.generated_text || JSON.stringify(j).slice(0,300); log('🌟 HF: '+t); return; }
+    }
+    log('⚠️ No provider responded or keys missing.');
+  }catch(err){ log('⚠️ Live API error: '+err.message); }
+}
+
+// Play button (synth)
+document.getElementById('play').addEventListener('click', ()=> playSynth('Hello, this is Simbos Pro. Training complete.'));
+
+// Save / Load Project (full state)
+document.getElementById('saveProject').addEventListener('click', ()=>{
+  const project = { created:new Date().toISOString(), dropped, history, finalAcc, user:'Inofomoh Abdulshakur' };
+  const blob = new Blob([JSON.stringify(project,null,2)], { type:'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'simbos-project.json'; a.click(); log('💾 Project exported (simbos-project.json)');
+});
+
+document.getElementById('loadProject').addEventListener('click', ()=>{
+  const inp = document.createElement('input'); inp.type='file'; inp.accept='.json'; inp.onchange = e=>{ const f = e.target.files[0]; if(!f) return; const r = new FileReader(); r.onload = ()=>{ try{ const data = JSON.parse(r.result); if(data.dropped){ dropped = data.dropped; log('📂 Loaded project: dataset='+dropped.dataset+', model='+dropped.model); } if(data.history){ history = data.history; drawChart(); } if(data.finalAcc) finalAcc = data.finalAcc; }catch(err){ log('⚠️ Load failed: '+err.message); } }; r.readAsText(f); }; inp.click();
+});
+
+// Save chart image
+document.getElementById('saveChart').addEventListener('click', ()=>{ const a=document.createElement('a'); a.href = chart.toDataURL('image/png'); a.download='simbos-chart.png'; a.click(); log('🖼️ Chart saved'); });
+
+// Report (print)
+document.getElementById('report').addEventListener('click', ()=>{
+  const img = chart.toDataURL('image/png');
+  const w = window.open('','_blank'); w.document.write(`<html><body style="font-family:Arial"><h2>Simbos Report</h2><p><strong>Dataset:</strong> ${dropped.dataset||'N/A'}</p><p><strong>Model:</strong> ${dropped.model||'N/A'}</p><p><strong>Final Accuracy:</strong> ${finalAcc||'N/A'}</p><img src="${img}" style="max-width:100%"></body></html>`); w.print();
+});
+
+// About overlay
+document.getElementById('aboutBtn').addEventListener('click', ()=>{ document.getElementById('aboutOverlay').style.display='block'; });
+document.getElementById('closeAbout').addEventListener('click', ()=>{ document.getElementById('aboutOverlay').style.display='none'; });
+
+// API overlay toggles
+document.getElementById('saveKeys').addEventListener('click', ()=>{ localStorage.setItem('simbos_openai', document.getElementById('openai').value||''); localStorage.setItem('simbos_gemini', document.getElementById('gemini').value||''); localStorage.setItem('simbos_hf', document.getElementById('hf').value||''); document.getElementById('apiMsg').textContent='Keys saved locally'; setTimeout(()=>document.getElementById('apiMsg').textContent='',2200); });
+
+// initial log
+log('✅ Simbos v1.5 Pro ready — Save/Load enabled. Created by Inofomoh Abdulshakur.');
+</script>
+</body>
+</html>
